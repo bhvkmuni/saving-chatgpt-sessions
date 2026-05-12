@@ -1,19 +1,19 @@
 # Saving ChatGPT Sessions
 
-A simple toolkit to **back up every ChatGPT conversation you've ever had** to your local computer, then transform them into a searchable knowledge base.
+A simple toolkit to **back up every ChatGPT conversation you've ever had** to your local computer as raw JSON, then optionally transform them into a searchable knowledge base.
 
 ## What this does
 
-1. **Downloads** all your ChatGPT conversations from chatgpt.com (paginated, no 500-cap)
-2. **Cleans** them into a structured Q&A format (JSONL)
-3. **(Optional)** Adds AI embeddings so you can search them by meaning
+1. **Downloads** every one of your ChatGPT conversations from chatgpt.com (paginated — gets *all* of them, not just the last 500)
+2. **Cleans** them into a structured Q&A format (JSONL) — optional
+3. **Embeds** them for semantic search — optional
 
-## What you get
+## What you'll end up with
 
 ```
-raw_conversations/         ← One JSON file per conversation (full history)
-chatgpt_memory.jsonl       ← One line per Q&A pair (clean, searchable)
-chatgpt_memory_embedded.jsonl  ← Same as above, with AI embeddings (optional)
+raw_conversations/             ← One JSON file per conversation (full history)
+chatgpt_memory.jsonl           ← One line per Q&A pair (clean, searchable)
+chatgpt_memory_embedded.jsonl  ← Same, with AI embeddings (optional)
 ```
 
 ---
@@ -23,7 +23,7 @@ chatgpt_memory_embedded.jsonl  ← Same as above, with AI embeddings (optional)
 - macOS or Linux (Windows works via WSL)
 - Python 3.8+
 - A ChatGPT account (Free, Plus, Team, or Enterprise — all work)
-- Google Chrome (or any Chromium-based browser with DevTools)
+- Google Chrome, Edge, or Firefox (any browser with DevTools)
 
 ---
 
@@ -32,13 +32,24 @@ chatgpt_memory_embedded.jsonl  ← Same as above, with AI embeddings (optional)
 ### 1. Clone the repo
 
 ```bash
-git clone <this-repo-url>
-cd "Saving ChatGPT Sessions_ND"
+git clone https://github.com/bhvkmuni/saving-chatgpt-sessions.git
+cd saving-chatgpt-sessions
 ```
 
-### 2. (Optional) Install Python dependency for embeddings step
+### 2. Create your auth script files from the templates
 
-Only needed if you want Step 5 (semantic search embeddings):
+The repo ships with template placeholders (because the real files contain your private auth tokens — they're gitignored). Create the real files:
+
+```bash
+cp chatgpt_conversations.sh.template chatgpt_conversations.sh
+cp chatgpt_single_conversation.sh.template chatgpt_single_conversation.sh
+```
+
+You'll fill these in during Step 1 below.
+
+### 3. (Optional) Install Python dependency for embeddings
+
+Only needed if you want the optional Step 5 (semantic search embeddings):
 
 ```bash
 pip install openai
@@ -48,53 +59,60 @@ pip install openai
 
 ## Step 1: Capture your ChatGPT auth credentials
 
-The scripts call ChatGPT's private API the same way your browser does. You need to copy two requests from your browser's DevTools.
+The scripts call ChatGPT's private API the same way your browser does. You need to capture two requests from your browser's DevTools — the toolkit will reuse those credentials.
 
-### A) Capture the "list conversations" request
+### 1A) Capture the "list conversations" request
 
-1. Open **chatgpt.com** in Chrome and log in
-2. Open DevTools: `Cmd + Option + I` (Mac) or `Ctrl + Shift + I` (Win/Linux)
+1. Open **chatgpt.com** in your browser and make sure you're logged in
+2. Open DevTools:
+   - **Chrome / Edge:** `Cmd + Option + I` (Mac) or `Ctrl + Shift + I` (Windows/Linux)
+   - **Firefox:** same shortcuts
+   - **Safari:** Enable "Show Develop menu" in Preferences → Advanced first, then `Cmd + Option + I`
 3. Click the **Network** tab
-4. Check the **Preserve log** checkbox
+4. Check the **Preserve log** checkbox (top of the panel)
 5. In the filter box, type `conversations`
-6. Refresh the page or click any conversation
-7. Find a request to `backend-api/conversations?offset=0&limit=...`
-8. **Right-click → Copy → Copy as cURL (bash)**
+6. **Refresh the page** (Cmd/Ctrl + R) — this forces the request to fire
+7. You'll see a request like `conversations?offset=0&limit=28&order=updated&...` — click it
+8. **Right-click the request → Copy → Copy as cURL**
+   - In Chrome/Edge: pick `Copy as cURL (bash)`
+   - In Firefox: just `Copy → cURL`
+   - In Safari: `Copy as cURL`
 
-Open `chatgpt_conversations.sh` in a text editor and **replace its contents** with what you copied. Then make these two edits to the very first line:
+Open the file `chatgpt_conversations.sh` in any text editor and **replace its entire contents** with what you copied. Then make these three small edits to the first line (the `curl ...` line):
 
 - Change `offset=0` → `offset=${1:-0}`
 - Change `limit=28` (or whatever number is there) → `limit=100`
 - Wrap the URL in double quotes `"..."` instead of single quotes `'...'`
 
-The first line should end up looking like:
+The first line should end up looking exactly like this:
 
 ```bash
 curl "https://chatgpt.com/backend-api/conversations?offset=${1:-0}&limit=100&order=updated&is_archived=false&is_starred=false" \
 ```
 
-> ⚠️ The max page size accepted by ChatGPT is **100**. Anything higher returns an error.
+> ⚠️ **Max page size is 100.** ChatGPT's API will reject anything higher with `"Input should be less than or equal to 100"`.
 
-### B) Capture the "single conversation" request
+### 1B) Capture the "single conversation" request
 
-1. Still in the Network tab, clear the filter
-2. Type `backend-api/conversation/` (no trailing "s")
-3. Click any conversation in the ChatGPT sidebar
-4. Find a request to `backend-api/conversation/<some-id>`
-5. **Right-click → Copy → Copy as cURL (bash)**
+1. Still in the Network tab, **clear the filter** and type `backend-api/conversation/` (note: no trailing "s")
+2. In the ChatGPT sidebar, **click on any conversation** (preferably a different one than you're currently viewing — that forces a new request)
+3. You'll see a request like `conversation/abc123-def456-...` — click it
+4. **Right-click → Copy → Copy as cURL** (same as before)
 
-Open `chatgpt_single_conversation.sh`, replace its contents, then make these edits:
+Open `chatgpt_single_conversation.sh`, replace its entire contents, then make these two edits:
 
-- In the URL, replace the conversation ID with `$1` and wrap in double quotes:
+- In the URL, replace the long conversation ID with `$1` and switch single quotes to double quotes:
   ```bash
   curl "https://chatgpt.com/backend-api/conversation/$1" \
   ```
-- Find the `x-openai-target-path` header near the bottom and do the same:
+- Scroll down to find the `x-openai-target-path` header (near the bottom) and do the same — replace the ID with `$1`, switch to double quotes:
   ```bash
   -H "x-openai-target-path: /backend-api/conversation/$1" \
   ```
 
-> 💡 **Auth tokens expire after ~24 hours.** If you get auth errors later, just repeat this step to grab fresh credentials.
+> 💡 **The `referer` header keeps its hardcoded ID — that's fine, leave it alone.** Only the URL and `x-openai-target-path` need to be parameterized.
+
+> 🔐 **Auth tokens expire after ~24 hours.** If you get auth errors when re-running later, just repeat Step 1 to grab fresh credentials.
 
 ---
 
@@ -122,13 +140,15 @@ Done.
 ```
 
 The script:
-- Pages through your entire conversation history automatically
+- Pages through your **entire** conversation history (no 500-cap)
 - Saves each conversation as a JSON file in `raw_conversations/`
-- **Skips conversations already downloaded** — safe to re-run anytime
+- **Skips conversations already downloaded** — safe to re-run anytime if interrupted
+
+> 💡 If you only want the raw JSON backup, **you can stop here.** Steps 3 and 4 are optional post-processing.
 
 ---
 
-## Step 3: Transform to clean Q&A format
+## Step 3 (Optional): Transform to clean Q&A format
 
 ```bash
 python3 transform_to_jsonl.py
@@ -140,13 +160,13 @@ This produces `chatgpt_memory.jsonl` — one line per user/assistant Q&A pair:
 {"text": "User: How do I write a SQL JOIN?\nAssistant: A SQL JOIN combines rows...", "metadata": {"conversation_id": "abc-123", "title": "SQL Help", "timestamp": 1739123456}}
 ```
 
-Perfect for feeding into other tools, full-text search, or LLMs.
+Useful for feeding into other tools, full-text search, or LLMs.
 
 ---
 
 ## Step 4 (Optional): Add embeddings for semantic search
 
-If you want to search your conversations **by meaning** (not just keywords):
+If you want to search your conversations **by meaning** instead of keywords:
 
 1. Set your OpenAI API key:
    ```bash
@@ -157,7 +177,7 @@ If you want to search your conversations **by meaning** (not just keywords):
    python3 embed_memory.py
    ```
 
-This creates `chatgpt_memory_embedded.jsonl` with a vector embedding attached to each Q&A pair. You can load this into a vector database (Pinecone, Weaviate, Chroma, etc.) for semantic search.
+This creates `chatgpt_memory_embedded.jsonl` with a vector embedding attached to each Q&A pair. Load it into a vector database (Pinecone, Weaviate, Chroma, etc.) for semantic search.
 
 > 💰 Cost: ~$0.02 per 1,000 conversation chunks (using `text-embedding-3-small`).
 
@@ -165,56 +185,54 @@ This creates `chatgpt_memory_embedded.jsonl` with a vector embedding attached to
 
 ## File overview
 
+### Files in this repo (the toolkit):
+
 | File | Purpose |
 |---|---|
-| `chatgpt_conversations.sh` | cURL request to list your conversations (you fill in auth) |
-| `chatgpt_single_conversation.sh` | cURL request to download one conversation (you fill in auth) |
+| `chatgpt_conversations.sh.template` | Template — copy and fill with your auth (Step 1A) |
+| `chatgpt_single_conversation.sh.template` | Template — copy and fill with your auth (Step 1B) |
 | `download_all_conversations.py` | Orchestrates the full download with pagination |
 | `transform_to_jsonl.py` | Cleans raw JSON into Q&A pairs |
 | `embed_memory.py` | Adds OpenAI embeddings for semantic search |
-| `raw_conversations/` | Raw downloaded conversations (one JSON per chat) |
-| `chatgpt_memory.jsonl` | Cleaned Q&A output |
-| `chatgpt_memory_embedded.jsonl` | Cleaned output with embeddings |
+
+### Files you'll generate locally (gitignored — never pushed):
+
+| File | Purpose |
+|---|---|
+| `chatgpt_conversations.sh` | Your filled-in auth script (contains private tokens!) |
+| `chatgpt_single_conversation.sh` | Your filled-in auth script (contains private tokens!) |
+| `raw_conversations/` | One JSON file per conversation |
+| `chatgpt_memory.jsonl` | Cleaned Q&A pairs |
+| `chatgpt_memory_embedded.jsonl` | Q&A pairs with embeddings |
 
 ---
 
 ## Troubleshooting
 
-**"Got 0 conversations"**
-The script will print the raw API response. Common causes:
-- `"Input should be less than or equal to 100"` → your `limit=` is too high in the shell script. Set it to 100.
-- `"Unauthorized"` or similar → your auth token expired. Re-capture both cURL commands (see Step 1).
+**"Got 0 conversations"** — the script prints the raw API response so you can diagnose. Common causes:
+- Response says `"Input should be less than or equal to 100"` → your `limit=` is too high. Set it to 100 in `chatgpt_conversations.sh`.
+- Response says `"Unauthorized"` / `"Forbidden"` → your auth token expired (>24 hours old). Re-capture both cURL commands from your browser (Step 1).
 
-**"Failed to fetch list"**
-Same as above — usually expired auth. Re-capture the cURL commands.
+**"Failed to fetch list"** — usually expired auth. Re-capture the cURL commands.
 
-**Some conversations fail to download**
-The script keeps going and just prints a warning. Re-run it later — it skips files already downloaded.
+**Some conversations fail to download** — the script keeps going and just prints a warning per failure. Re-run it later; it skips files already downloaded.
+
+**The cURL right-click menu doesn't show "Copy as cURL"** — make sure you right-clicked the *request row* in the Network tab, not the response body.
 
 ---
 
 ## Security note
 
-Your `chatgpt_conversations.sh` and `chatgpt_single_conversation.sh` files contain **session tokens that grant access to your ChatGPT account**. Treat them like passwords:
+Your `chatgpt_conversations.sh` and `chatgpt_single_conversation.sh` files contain **session tokens that grant full access to your ChatGPT account**. Treat them like passwords:
 
 - ❌ Don't commit them to a public Git repo
 - ❌ Don't share them with anyone
-- ✅ Add them to `.gitignore` before pushing
+- ❌ Don't paste them into ChatGPT itself or any AI tool
 
-Recommended `.gitignore`:
-
-```
-chatgpt_conversations.sh
-chatgpt_single_conversation.sh
-raw_conversations/
-chatgpt_memory.jsonl
-chatgpt_memory_embedded.jsonl
-conversations*.json
-.DS_Store
-```
+The `.gitignore` shipped with this repo uses a **whitelist** approach — it ignores everything by default and only lets the toolkit files through. So even if you `git add .` you won't accidentally commit your tokens or your conversation data.
 
 ---
 
 ## License
 
-MIT — do what you want with it.
+MIT — see [LICENSE](LICENSE).

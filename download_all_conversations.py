@@ -32,7 +32,10 @@ while True:
 
     items = data.get("items", [])
     if not items and offset == 0:
-        print(f"  Raw response (first 1000 chars): {result.stdout[:1000]}")
+        # First call returned 0 items — show the raw response so the user can diagnose
+        # (typically expired auth, or limit too high)
+        print(f"  No conversations returned. Raw response (first 1000 chars):")
+        print(f"  {result.stdout[:1000]}")
     all_items.extend(items)
     print(f"  Got {len(items)} conversations (total so far: {len(all_items)})")
 
