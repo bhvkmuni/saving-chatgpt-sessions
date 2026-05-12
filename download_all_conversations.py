@@ -8,6 +8,25 @@ FETCH_LIST_SCRIPT = "./chatgpt_conversations.sh"
 FETCH_CONV_SCRIPT = "./chatgpt_single_conversation.sh"
 PAGE_SIZE = 100
 
+# Sanity check: make sure the user has actually created the auth scripts from the templates
+for script in (FETCH_LIST_SCRIPT, FETCH_CONV_SCRIPT):
+    if not os.path.exists(script):
+        sys.exit(
+            f"\nERROR: '{script}' not found.\n\n"
+            f"Did you forget Step 0 in the README? Run:\n"
+            f"  cp chatgpt_conversations.sh.template chatgpt_conversations.sh\n"
+            f"  cp chatgpt_single_conversation.sh.template chatgpt_single_conversation.sh\n\n"
+            f"Then fill them in with your captured cURL commands (README Step 1).\n"
+        )
+
+# Sanity check: make sure they actually edited the script (not left it as the template comments)
+with open(FETCH_LIST_SCRIPT, "r") as f:
+    if "TEMPLATE" in f.read()[:200]:
+        sys.exit(
+            f"\nERROR: '{FETCH_LIST_SCRIPT}' still contains template placeholder text.\n"
+            f"You need to paste your captured cURL command into it (README Step 1A).\n"
+        )
+
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 # Paginate through ALL conversations

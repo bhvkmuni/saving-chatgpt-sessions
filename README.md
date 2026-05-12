@@ -20,8 +20,16 @@ chatgpt_memory_embedded.jsonl  ← Same, with AI embeddings (optional)
 
 ## Prerequisites
 
-- macOS or Linux (Windows works via WSL)
-- Python 3.8+
+You need four things. **If you're not technical, don't worry — each one takes a minute to set up:**
+
+| What you need | How to check | If you don't have it |
+|---|---|---|
+| **A Terminal** | On Mac: press `Cmd + Space`, type "Terminal", press Enter. On Windows: install WSL ([guide](https://learn.microsoft.com/en-us/windows/wsl/install)). | — |
+| **Python 3.8+** | In Terminal, type `python3 --version`. You should see something like `Python 3.11.x`. | Mac: install [Homebrew](https://brew.sh) then run `brew install python3`. Or download from [python.org](https://www.python.org/downloads/). |
+| **Git** | In Terminal, type `git --version`. | Mac: install [Homebrew](https://brew.sh) then `brew install git`. Or [download here](https://git-scm.com/downloads). |
+| **A text editor** | Anything will do. We recommend [VS Code](https://code.visualstudio.com/) (free) because it shows colors and won't mess up your file. | TextEdit (Mac built-in) works but use **Format → Make Plain Text** first or it'll save funky characters. |
+
+Other requirements:
 - A ChatGPT account (Free, Plus, Team, or Enterprise — all work)
 - Google Chrome, Edge, or Firefox (any browser with DevTools)
 
@@ -113,6 +121,28 @@ Open `chatgpt_single_conversation.sh`, replace its entire contents, then make th
 > 💡 **The `referer` header keeps its hardcoded ID — that's fine, leave it alone.** Only the URL and `x-openai-target-path` need to be parameterized.
 
 > 🔐 **Auth tokens expire after ~24 hours.** If you get auth errors when re-running later, just repeat Step 1 to grab fresh credentials.
+
+---
+
+### 1C) Sanity check — does your auth actually work?
+
+Before kicking off the full download, test that your `chatgpt_conversations.sh` is set up correctly:
+
+```bash
+bash chatgpt_conversations.sh | head -c 200
+```
+
+✅ **Good response** — you'll see something like:
+```
+{"items":[{"id":"abc-123","title":"My first chat",...
+```
+
+❌ **Bad responses** and what they mean:
+- `{"detail":"Unauthorized"}` → token expired. Re-do Step 1A.
+- `{"detail":[{"type":"less_than_equal",...,"le":100}]}` → your `limit=` is higher than 100. Fix it in `chatgpt_conversations.sh`.
+- Empty output or HTML → headers got mangled. Re-paste the cURL command from your browser.
+
+Only proceed to Step 2 once you see real JSON with `"items":[...]`.
 
 ---
 

@@ -36,12 +36,27 @@ def extract_messages(conv_json):
     return messages
 
 
+if not os.path.isdir(INPUT_DIR):
+    raise SystemExit(
+        f"Folder '{INPUT_DIR}' not found. "
+        f"Run download_all_conversations.py first (Step 2 in the README)."
+    )
+
 with open(OUTPUT_FILE, "w", encoding="utf-8") as out:
+    pair_count = 0
     for filename in os.listdir(INPUT_DIR):
+        # Skip non-JSON files (e.g. .DS_Store on macOS)
+        if not filename.endswith(".json"):
+            continue
+
         path = os.path.join(INPUT_DIR, filename)
 
-        with open(path, "r", encoding="utf-8") as f:
-            conv = json.load(f)
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                conv = json.load(f)
+        except json.JSONDecodeError:
+            print(f"Skipping (invalid JSON): {filename}")
+            continue
 
         conv_id = filename.replace(".json", "")
         title = conv.get("title", "")
@@ -60,5 +75,6 @@ with open(OUTPUT_FILE, "w", encoding="utf-8") as out:
                     }
                 }
                 out.write(json.dumps(chunk) + "\n")
+                pair_count += 1
 
-print("Done. Output:", OUTPUT_FILE)
+print(f"Done. Wrote {pair_count} Q&A pairs to: {OUTPUT_FILE}")
