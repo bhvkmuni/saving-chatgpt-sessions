@@ -1,0 +1,21 @@
+# ====================================================================
+# WHITELIST APPROACH: ignore EVERYTHING by default, then allow ONLY
+# the files that make up the public toolkit.
+#
+# This is intentional — there are personal files (resume, LinkedIn,
+# Substack drafts, conversation data, auth tokens) in this folder
+# that must NEVER end up in a public repo.
+# ====================================================================
+
+# Ignore everything by default
+*
+
+# But allow these specific toolkit files:
+!.gitignore
+!README.md
+!LICENSE
+!download_all_conversations.py
+!transform_to_jsonl.py
+!embed_memory.py
+!chatgpt_conversations.sh.template
+!chatgpt_single_conversation.sh.template

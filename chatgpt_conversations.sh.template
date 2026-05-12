@@ -1,0 +1,15 @@
+# TEMPLATE — Replace the contents of this file with the cURL command you copy
+# from your browser's DevTools (see README Step 1A).
+#
+# After pasting, make these edits to the first line:
+#   1. Change  offset=0           →  offset=${1:-0}
+#   2. Change  limit=<any number> →  limit=100
+#   3. Wrap the URL in double quotes "..." instead of single quotes '...'
+#
+# Then save this file as: chatgpt_conversations.sh
+#
+# The first line should end up looking like:
+# curl "https://chatgpt.com/backend-api/conversations?offset=${1:-0}&limit=100&order=updated&is_archived=false&is_starred=false" \
+#   -H 'accept: */*' \
+#   -H 'authorization: Bearer eyJ...' \
+#   ... (rest of headers and cookies from the copied cURL) ...

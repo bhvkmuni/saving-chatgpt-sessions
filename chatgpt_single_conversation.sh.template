@@ -1,0 +1,10 @@
+# TEMPLATE — Replace the contents of this file with the cURL command you copy
+# from your browser's DevTools (see README Step 1B).
+#
+# After pasting, make these edits:
+#   1. In the URL, replace the conversation ID with $1 and use double quotes:
+#        curl "https://chatgpt.com/backend-api/conversation/$1" \
+#   2. Find the 'x-openai-target-path' header and do the same:
+#        -H "x-openai-target-path: /backend-api/conversation/$1" \
+#
+# Then save this file as: chatgpt_single_conversation.sh
